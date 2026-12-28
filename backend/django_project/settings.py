@@ -1,21 +1,22 @@
 import os
-import sys
+
 from pathlib import Path
 from celery.schedules import crontab
+
+import dj_database_url
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-PROJECT_ROOT = os.path.dirname(__file__)
-sys.path.insert(0, os.path.join(PROJECT_ROOT, 'apps'))
-
 # SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = 'django-insecure-t^hz7xfq^fl!cgyiy$ij*&^z13@of!o08^(z09qqy(kyx2)dwc'
+SECRET_KEY = os.environ['SECRET_KEY']
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = True
+DEBUG = os.environ.get('DEBUG', 'false').lower() == 'true'
 
-ALLOWED_HOSTS = ['*']
+ALLOWED_HOSTS = [
+    h.strip() for h in os.environ.get('ALLOWED_HOSTS', '').split(',') if h.strip()
+]
 
 
 # Application definition
@@ -40,6 +41,7 @@ INSTALLED_APPS = [
 ]
 
 MIDDLEWARE = [
+    'whitenoise.middleware.WhiteNoiseMiddleware',
     'corsheaders.middleware.CorsMiddleware',
     'django.middleware.security.SecurityMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
@@ -75,17 +77,22 @@ WSGI_APPLICATION = 'django_project.wsgi.application'
 # https://docs.djangoproject.com/en/5.0/ref/settings/#databases
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.postgresql',
-        'NAME': os.environ.get('DB_NAME', 'portfolio_db'),
-        'USER': os.environ.get('DB_USER', 'portfolio_user'),
-        'PASSWORD': os.environ.get('DB_PASSWORD', 'portfolio_pass'),
-        'HOST': os.environ.get('DB_HOST', 'localhost'),
-        'PORT': '5432',
-    }
+    'default': dj_database_url.config(
+        default=os.environ.get('DATABASE_URL'),
+        conn_max_age=int(os.environ.get('DB_CONN_MAX_AGE', '600')),
+        ssl_require=os.environ.get('DB_SSL_REQUIRE', 'true').lower() == 'true',
+    )
 }
 
+CSRF_TRUSTED_ORIGINS = [
+    o.strip() for o in os.environ.get('CSRF_TRUSTED_ORIGINS', '').split(',') if o.strip()
+]
+
+
 CORS_ALLOW_ALL_ORIGINS = True
+CORS_ALLOWED_ORIGINS = [
+    o.strip() for o in os.environ.get('CORS_ALLOWED_ORIGINS', '').split(',') if o.strip()
+]
 
 CORS_ALLOW_HEADERS = [
     'accept',
@@ -97,7 +104,7 @@ CORS_ALLOW_HEADERS = [
     'user-agent',
     'x-csrftoken',
     'x-requested-with',
-    'x-session-key',  # Добавьте эту строку!
+    'x-session-key',
 ]
 
 REST_FRAMEWORK = {
@@ -114,15 +121,15 @@ CELERY_BROKER_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379')
 CELERY_RESULT_BACKEND = os.environ.get('REDIS_URL', 'redis://localhost:6379')
 CELERY_BEAT_SCHEDULE = {
     'send-daily-digest': {
-        'task': 'apps.demo_data.tasks.send_daily_digest',
+        'task': 'demo_data.tasks.send_daily_digest',
         'schedule': crontab(hour=9, minute=0),  # каждый день в 9:00
     },
     'cleanup-old-messages': {
-        'task': 'apps.chat.tasks.cleanup_old_messages',
+        'task': 'chat.tasks.cleanup_old_messages',
         'schedule': crontab(hour=0, minute=0),  # каждый день в полночь
     },
     'cleanup-inactive-guests': {
-        'task': 'apps.chat.tasks.cleanup_inactive_guest_sessions',
+        'task': 'chat.tasks.cleanup_inactive_guest_sessions',
         'schedule': crontab(hour=2, minute=0),  # В 2 часа ночи
     },
 }
@@ -164,6 +171,8 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/5.0/howto/static-files/
 
 STATIC_URL = 'static/'
+STATIC_ROOT = os.path.join(BASE_DIR, 'staticfiles')
+STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.0/ref/settings/#default-auto-field

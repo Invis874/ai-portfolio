@@ -12,8 +12,7 @@ ENV/
 # Django
 *.log
 *.pot
-*.pyc
-db.sqlite3
+*.sqlite3
 media/
 staticfiles/
 
@@ -25,7 +24,7 @@ celerybeat.pid
 # Docker
 .env
 .env.production
-.docker/
+!.env.example
 docker-compose.override.yml
 
 # IDE
