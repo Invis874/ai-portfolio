@@ -1,6 +1,13 @@
 from rest_framework import serializers
 from django.utils import timezone
-from .models import SalesData, Order
+from .models import Product, SalesData, Order
+
+
+class ProductSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Product
+        fields = ['id', 'name', 'price', 'category', 'is_active']
+
 
 class SalesDataSerializer(serializers.ModelSerializer):
     created_by_name = serializers.CharField(source='created_by.username', read_only=True)
@@ -26,12 +33,14 @@ class SalesDataSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("Количество не может быть отрицательным.")
         return value
 
+
 class OrderSerializer(serializers.ModelSerializer):
     items = SalesDataSerializer(many=True, read_only=True)
     
     class Meta:
         model = Order
         fields = ['id', 'status', 'total_price', 'created_at', 'items', 'session_key', 'user']
+
 
 class ChartConfigSerializer(serializers.Serializer):
     """Для сохранения настроек графиков (будем хранить в сессии/кеше)"""

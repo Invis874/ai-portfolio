@@ -121,7 +121,7 @@ CELERY_BROKER_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379')
 CELERY_RESULT_BACKEND = os.environ.get('REDIS_URL', 'redis://localhost:6379')
 CELERY_BEAT_SCHEDULE = {
     'send-daily-digest': {
-        'task': 'demo_data.tasks.send_daily_digest',
+        'task': 'demo_data.tasks.generate_daily_sales_report',
         'schedule': crontab(hour=9, minute=0),  # каждый день в 9:00
     },
     'cleanup-old-messages': {

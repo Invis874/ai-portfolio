@@ -1,6 +1,28 @@
 from django.db import models
 from django.contrib.auth.models import User
 
+
+class Product(models.Model):
+    CATEGORY_CHOICES = [
+        ('pizza', 'Пицца'),
+        ('rolls', 'Роллы'),
+        ('salads', 'Салаты'),
+        ('drinks', 'Напитки'),
+    ]
+    name = models.CharField(max_length=100, unique=True, verbose_name="Название")
+    price = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Цена, ₽")
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, verbose_name="Категория")
+    is_active = models.BooleanField(default=True, verbose_name="Активен", help_text="Снятые с продажи товары не попадают в меню и в бота")
+
+    class Meta:
+        ordering = ['category', 'name']
+        verbose_name = "Товар"
+        verbose_name_plural = "Товары"
+
+    def __str__(self):
+        return f"{self.name} ({self.price}₽)"
+
+
 class Order(models.Model):
     """Заказ — объединяет несколько позиций"""
     STATUS_CHOICES = [

@@ -7,6 +7,9 @@ import requests
 from datetime import datetime, date, timedelta
 from typing import Dict, Any, Optional
 
+from demo_data.models import Product
+from demo_data.services import create_order_with_items, get_sales_stats
+
 # Пытаемся импортировать GigaChat
 try:
     from gigachat import GigaChat
@@ -16,6 +19,12 @@ except ImportError:
     GIGACHAT_AVAILABLE = False
     print("GigaChat not installed. Using rule-based bot only.")
 
+
+def _get_active_products():
+    return list(Product.objects.filter(is_active=True).values('name', 'price', 'category'))
+
+def _get_product_names():
+    return list(Product.objects.filter(is_active=True).values_list('name', flat=True))
 
 # ============================================================
 # ИНСТРУМЕНТ 1: Создание заказа (несколько позиций)
@@ -34,30 +43,19 @@ def create_order(items: list, session_key: str = None, user_id: int = None):
         }
 
     try:
-        api_url = os.environ.get('VITE_API_URL')
-        
-        response = requests.post(
-            f"{api_url}/sales/create_with_items/",
-            json={
-                'session_key': session_key,
-                'user_id': user_id,
-                'items': items,
-            },
-            timeout=10
+        order = create_order_with_items(
+            items,
+            session_key=session_key,
+            user_id=user_id,
         )
-        
-        if response.status_code == 201:
-            order = response.json()
-            items_text = ", ".join([
-                f"{i['product_name']} x{i['quantity']}" 
-                for i in order.get('items', [])
-            ])
-            return {
-                "status": "ok",
-                "order_id": order['id'],
-                "message": f"Заказ #{order['id']} создан: {items_text}. Итого: {order['total_price']}₽. Оператор скоро подтвердит."
-            }
-        return {"status": "error", "message": f"Не удалось создать заказ: {response.text}"}
+        items_text = ", ".join(
+            f"{i.product_name} x{i.quantity}" for i in order.items.all()
+        )
+        return {
+            "status": "ok",
+            "order_id": order.id,
+            "message": f"Заказ #{order.id} создан: {items_text}. Итого: {order.total_price:.0f}₽. Оператор скоро подтвердит.",
+        }
     except Exception as e:
         return {"status": "error", "message": f"Ошибка: {e}"}
 
@@ -71,25 +69,16 @@ def get_statistics(period_days: int = 7, user_role: str = "guest"):
         return {"status": "forbidden", "message": "Статистика доступна только операторам."}
     
     try:
-        api_url = os.environ.get('VITE_API_URL')
         end = date.today()
         start = end - timedelta(days=period_days)
-        
-        response = requests.get(
-            f"{api_url}/sales/stats/?start_date={start}&end_date={end}",
-            timeout=10
-        )
-        
-        if response.status_code == 200:
-            data = response.json()
-            return {
-                "status": "ok",
-                "total_revenue": data.get('total_revenue', 0),
-                "total_quantity": data.get('total_quantity', 0),
-                "total_orders": data.get('total_orders', 0),
-                "message": f"За {period_days} дней: выручка {data.get('total_revenue', 0):,.0f}₽, продано {data.get('total_quantity', 0)} шт., заказов {data.get('total_orders', 0)}."
-            }
-        return {"status": "error", "message": "Не удалось получить статистику."}
+        data = get_sales_stats(start_date=start, end_date=end)
+        return {
+            "status": "ok",
+            "total_revenue": data['total_revenue'],
+            "total_quantity": data['total_quantity'],
+            "total_orders": data['total_orders'],
+            "message": f"За {period_days} дней: выручка {data['total_revenue']:,.0f}₽, продано {data['total_quantity']} шт., заказов {data['total_orders']}.",
+        }
     except Exception as e:
         return {"status": "error", "message": f"Ошибка: {e}"}
 
@@ -98,13 +87,6 @@ class SimpleRestaurantBot:
     """Гибридный бот для ресторана: rule-based + AI (GigaChat)"""
 
     def __init__(self):
-        self.menu = {
-            'pizza': {'name': 'Пицца Маргарита', 'price': 500, 'category': 'pizza'},
-            'rolls': {'name': 'Роллы Филадельфия', 'price': 450, 'category': 'rolls'},
-            'salads': {'name': 'Цезарь с курицей', 'price': 350, 'category': 'salads'},
-            'drinks': {'name': 'Лимонад', 'price': 150, 'category': 'drinks'},
-        }
-
         self.promotions = [
             "🎉 Скидка 10% на первый заказ!",
             "🍕 Пицца в подарок при заказе от 1500₽",
@@ -168,6 +150,7 @@ class SimpleRestaurantBot:
 
     def _ai_response(self, message: str, session_key: str = None, user_role: str = "guest", user_id: int = None) -> Dict[str, Any]:
         """Ответ от GigaChat AI с поддержкой вызова функций"""
+        product_names = _get_product_names()
 
         # Инструмент 1: создание заказа
         create_order_tool = Function(
@@ -177,8 +160,6 @@ class SimpleRestaurantBot:
                 "Используй, когда пользователь хочет заказать еду. "
                 "ВАЖНО: если пользователь перечисляет несколько блюд — передай ВСЕ позиции в массиве items. "
                 "Не пропускай ни одну позицию. Не объединяй позиции. "
-                "Названия продуктов должны точно совпадать с меню: "
-                "Пицца Маргарита, Роллы Филадельфия, Цезарь с курицей, Лимонад."
             ),
             parameters=FunctionParameters(
                 type="object",
@@ -191,7 +172,7 @@ class SimpleRestaurantBot:
                             "properties": {
                                 "product_name": {
                                     "type": "string", 
-                                    "enum": ["Пицца Маргарита", "Роллы Филадельфия", "Цезарь с курицей", "Лимонад"],
+                                    "enum": product_names,
                                     "description": "Точное название продукта из меню"
                                 },
                                 "quantity": {"type": "integer", "description": "Количество"}
@@ -221,6 +202,7 @@ class SimpleRestaurantBot:
         if user_role in ['operator', 'admin']:
             tools.append(stats_tool)
 
+        product_names_str = ", ".join(product_names)
         payload = Chat(
             messages=[
                 Messages(
@@ -228,12 +210,13 @@ class SimpleRestaurantBot:
                     content=(
                         f"Ты — умный помощник ресторана. Роль пользователя: {user_role}. "
                         "Отвечай дружелюбно, кратко, со смайликами. "
-                        "\n\nПРАВИЛА ВЫБОРА ИНСТРУМЕНТА:\n"
-                        "1. Если пользователь хочет ЗАКАЗАТЬ еду (пиццу, роллы, салаты, напитки) — используй create_order.\n"
-                        "2. Если пользователь просит СТАТИСТИКУ (продажи, выручку, количество заказов) — используй get_statistics.\n"
-                        "3. НЕ используй create_order, если пользователь не хочет заказывать еду.\n"
-                        "4. НЕ используй get_statistics, если роль пользователя не operator и не admin.\n"
-                        "5. Если не уверен — просто ответь текстом, не вызывай функцию.\n"
+                        f"\n\nДоступные блюда: {product_names_str}."
+                        "\n\nПРАВИЛА:\n"
+                        "1. Пользователь хочет заказать еду → create_order.\n"
+                        "2. Оператор/админ просит статистику → get_statistics.\n"
+                        "3. НЕ используй create_order, если не хотят заказывать.\n"
+                        "4. НЕ используй get_statistics, если роль не operator/admin.\n"
+                        "5. Если не уверен — ответь текстом.\n"
                         "Не выдумывай данные."
                     )
                 ),
@@ -250,7 +233,7 @@ class SimpleRestaurantBot:
             func_name = choice.function_call.name
             args = choice.function_call.arguments
 
-            print(f"🔍 GigaChat вызвал {func_name} с аргументами: {args}")  # ← добавь
+            print(f"🔍 GigaChat вызвал {func_name} с аргументами: {args}")
 
             if func_name == "create_order":
                 result = create_order(
@@ -324,15 +307,15 @@ class SimpleRestaurantBot:
         }
 
     def _handle_menu(self) -> dict:
+        products = _get_active_products()
         menu_text = "🍽️ **Наше меню:**\n\n"
-        for key, item in self.menu.items():
-            menu_text += f"• {item['name']} — {item['price']}₽\n"
+        for item in products:
+            menu_text += f"• {item['name']} — {item['price']:.0f}₽\n"
         menu_text += "\nНапишите название блюда, чтобы заказать!"
         return {'reply': menu_text, 'structured_data': None}
 
     def _handle_promotions(self) -> dict:
-        promo = random.choice(self.promotions)
-        return {'reply': f"🎁 **Акции:**\n{promo}", 'structured_data': None}
+        return {'reply': f"🎁 **Акции:**\n{random.choice(self.promotions)}", 'structured_data': None}
 
     def _handle_delivery(self) -> dict:
         return {'reply': "🚚 **Доставка:**\n• Время: 30-60 минут\n• Бесплатно от 1000₽\n• Работаем ежедневно 10:00-23:00", 'structured_data': None}
@@ -347,9 +330,9 @@ class SimpleRestaurantBot:
         """Извлекает структурированные данные из текста"""
         extracted = {}
 
-        for key, item in self.menu.items():
-            if item['name'].lower() in message.lower():
-                extracted['product'] = item['name']
+        for product in _get_active_products():
+            if product['name'].lower() in message.lower():
+                extracted['product'] = product['name']
                 break
 
         numbers = re.findall(r'\d+', message)

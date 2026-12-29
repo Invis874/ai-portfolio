@@ -1,5 +1,14 @@
 from django.contrib import admin
-from .models import SalesData, Order
+from .models import SalesData, Order, Product
+
+
+@admin.register(Product)
+class ProductAdmin(admin.ModelAdmin):
+    list_display = ['name', 'category', 'price', 'is_active']
+    list_filter = ['category', 'is_active']
+    search_fields = ['name']
+    list_editable = ['price', 'is_active']
+
 
 @admin.register(SalesData)
 class SalesDataAdmin(admin.ModelAdmin):
@@ -7,11 +16,13 @@ class SalesDataAdmin(admin.ModelAdmin):
     list_filter = ['category', 'date']
     search_fields = ['product_name']
 
+
 class SalesDataInline(admin.TabularInline):
     model = SalesData
     extra = 1
     fields = ['product_name', 'category', 'quantity', 'revenue', 'date']
-    
+
+
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
     list_display = ['id', 'status', 'total_price', 'created_at', 'session_key', 'user']
