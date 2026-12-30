@@ -96,16 +96,6 @@ function DataTable({ userRole }) {
     setSelectedStatus('all')
   }
 
-  const setLast7Days = () => setDateRange([
-    { startDate: subDays(new Date(), 7), endDate: new Date(), key: 'selection' },
-  ])
-  const setLast30Days = () => setDateRange([
-    { startDate: subDays(new Date(), 30), endDate: new Date(), key: 'selection' },
-  ])
-  const setThisMonth = () => setDateRange([
-    { startDate: startOfMonth(new Date()), endDate: new Date(), key: 'selection' },
-  ])
-
   const resetForm = () => {
     setFormItems([{ product_name: '', quantity: 1 }])
     setEditingOrder(null)
@@ -203,9 +193,10 @@ function DataTable({ userRole }) {
     darkMode ? 'bg-gray-600 border-gray-500 text-white' : 'bg-white border-gray-300 text-gray-900'
   }`
 
-  // hover на ячейку — подсвечивается только та, над которой курсор
   const rowHover = darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
   const cellBase = `p-2 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'}`
+  const thCls = `p-2 text-sm font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`
+  const thBorder = darkMode ? 'border-gray-600' : 'border-gray-200'
 
   return (
     <div className={`rounded-lg shadow-md p-5 m-4 ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
@@ -242,30 +233,19 @@ function DataTable({ userRole }) {
               <option value="cancelled">❌ Отменён</option>
             </select>
           </div>
-          <div className="flex items-center justify-end pt-5">
+          <div className="flex items-end pt-5">
             <button
               onClick={clearFilters}
-              className={`px-3 py-1.5 rounded text-sm transition-colors whitespace-nowrap ${
+              className={`w-full px-3 py-1.5 rounded text-sm transition-colors whitespace-nowrap ${
                 darkMode ? 'bg-gray-600 text-white hover:bg-gray-500' : 'bg-gray-500 text-white hover:bg-gray-600'
               }`}
             >Сбросить</button>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 mt-2">
-          <button onClick={setLast7Days} className={`px-2 py-0.5 rounded text-xs ${
-            darkMode ? 'bg-gray-600 text-white hover:bg-gray-500' : 'bg-gray-300 text-gray-800 hover:bg-gray-400'
-          }`}>7 дней</button>
-          <button onClick={setLast30Days} className={`px-2 py-0.5 rounded text-xs ${
-            darkMode ? 'bg-gray-600 text-white hover:bg-gray-500' : 'bg-gray-300 text-gray-800 hover:bg-gray-400'
-          }`}>30 дней</button>
-          <button onClick={setThisMonth} className={`px-2 py-0.5 rounded text-xs ${
-            darkMode ? 'bg-gray-600 text-white hover:bg-gray-500' : 'bg-gray-300 text-gray-800 hover:bg-gray-400'
-          }`}>Этот месяц</button>
-          <span className={`ml-auto text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-            Показано: {filteredOrders.length} из {orders.length}
-            {totals.revenue > 0 && <> · Позиций: {totals.items} · Итого: {totals.revenue.toLocaleString()} ₽</>}
-          </span>
+        <div className={`mt-2 text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+          Показано: {filteredOrders.length} из {orders.length}
+          {totals.revenue > 0 && <> · Позиций: {totals.items} · Итого: {totals.revenue.toLocaleString()} ₽</>}
         </div>
       </div>
 
@@ -273,18 +253,18 @@ function DataTable({ userRole }) {
       {isStaff && (
         <div className={`grid gap-4 mb-4 ${hasPending ? 'lg:grid-cols-3' : ''}`}>
           {/* Форма */}
-          <div className={`p-3 rounded-lg ${hasPending ? 'lg:col-span-2' : ''} ${darkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
+          <div className={`p-3 rounded-lg min-w-0 ${hasPending ? 'lg:col-span-2' : ''} ${darkMode ? 'bg-gray-700' : 'bg-gray-50'}`}>
             <h3 className={`font-bold mb-2 text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>
               {editingOrder ? `✏️ Редактирование заказа #${editingOrder.id}` : '➕ Новый заказ'}
             </h3>
 
             <form onSubmit={handleSubmit}>
               {formItems.map((item, i) => (
-                <div key={i} className="flex gap-2 mb-1.5">
+                <div key={i} className="flex gap-2 mb-1.5 min-w-0">
                   <select
                     value={item.product_name}
                     onChange={e => updateItem(i, 'product_name', e.target.value)}
-                    className={`flex-1 ${inputCls}`}
+                    className={`flex-1 min-w-0 ${inputCls}`}
                   >
                     <option value="">— выберите продукт —</option>
                     {products.map(p => (
@@ -296,13 +276,13 @@ function DataTable({ userRole }) {
                     min="1"
                     value={item.quantity}
                     onChange={e => updateItem(i, 'quantity', parseInt(e.target.value) || 1)}
-                    className={`w-20 ${inputCls}`}
+                    className={`w-20 flex-shrink-0 ${inputCls}`}
                   />
                   <button
                     type="button"
                     onClick={() => removeItem(i)}
                     disabled={formItems.length === 1}
-                    className="px-2 text-red-600 hover:text-red-800 disabled:opacity-30"
+                    className="px-2 text-red-600 hover:text-red-800 disabled:opacity-30 flex-shrink-0"
                   >✕</button>
                 </div>
               ))}
@@ -311,11 +291,11 @@ function DataTable({ userRole }) {
                 + Добавить позицию
               </button>
 
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between gap-2 flex-wrap">
                 <div className={`text-base font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>
                   Итого: {formTotal.toLocaleString()} ₽
                 </div>
-                <div className="flex gap-2">
+                <div className="flex gap-2 flex-wrap">
                   {editingOrder && (
                     <button
                       type="button"
@@ -343,7 +323,7 @@ function DataTable({ userRole }) {
 
           {/* Pending справа */}
           {hasPending && (
-            <div className={`p-3 rounded-lg border-2 border-yellow-400 max-h-96 overflow-y-auto ${darkMode ? 'bg-gray-700' : 'bg-yellow-50'}`}>
+            <div className={`p-3 rounded-lg min-w-0 border-2 border-yellow-400 max-h-96 overflow-y-auto ${darkMode ? 'bg-gray-700' : 'bg-yellow-50'}`}>
               <h3 className={`font-bold mb-2 text-sm ${darkMode ? 'text-yellow-300' : 'text-yellow-800'}`}>
                 🔔 Ожидают ({pendingOrders.length})
               </h3>
@@ -351,33 +331,33 @@ function DataTable({ userRole }) {
                 {pendingOrders.map(o => {
                   const isOpen = expandedPendingId === o.id
                   return (
-                    <div key={o.id} className={`rounded border text-xs ${darkMode ? 'border-gray-600 bg-gray-800' : 'border-gray-300 bg-white'}`}>
-                      <div className="flex items-center justify-between p-1.5 gap-1">
+                    <div key={o.id} className={`rounded border text-xs min-w-0 ${darkMode ? 'border-gray-600 bg-gray-800' : 'border-gray-300 bg-white'}`}>
+                      <div className="flex items-center justify-between p-1.5 gap-1 min-w-0">
                         <button
                           onClick={() => setExpandedPendingId(isOpen ? null : o.id)}
-                          className={`flex-1 text-left flex items-center gap-1.5 ${darkMode ? 'text-white' : 'text-gray-900'}`}
+                          className={`flex-1 min-w-0 text-left flex items-center gap-1.5 ${darkMode ? 'text-white' : 'text-gray-900'}`}
                         >
-                          <span>{isOpen ? '▾' : '▸'}</span>
-                          <span className="font-mono">#{o.id}</span>
-                          <span className="opacity-70">{o.items.length}п · {Number(o.total_price).toLocaleString()}₽</span>
+                          <span className="flex-shrink-0">{isOpen ? '▾' : '▸'}</span>
+                          <span className="font-mono flex-shrink-0">#{o.id}</span>
+                          <span className="opacity-70 truncate">{o.items.length}п · {Number(o.total_price).toLocaleString()}₽</span>
                         </button>
                         <button
                           onClick={() => handleConfirm(o.id)}
-                          className="bg-green-600 text-white px-2 py-0.5 rounded text-xs hover:bg-green-700"
+                          className="bg-green-600 text-white px-2 py-0.5 rounded text-xs hover:bg-green-700 flex-shrink-0"
                           title="Подтвердить"
                         >✅</button>
                         <button
                           onClick={() => handleCancel(o.id)}
-                          className="bg-red-600 text-white px-2 py-0.5 rounded text-xs hover:bg-red-700"
+                          className="bg-red-600 text-white px-2 py-0.5 rounded text-xs hover:bg-red-700 flex-shrink-0"
                           title="Отменить"
                         >❌</button>
                       </div>
                       {isOpen && (
                         <div className={`px-1.5 pb-1.5 pt-1 border-t ${darkMode ? 'border-gray-600' : 'border-gray-200'}`}>
                           {o.items.map(i => (
-                            <div key={i.id} className={`flex justify-between py-0.5 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
-                              <span>{i.product_name}</span>
-                              <span>{i.quantity}× · {Number(i.revenue).toLocaleString()}₽</span>
+                            <div key={i.id} className={`flex justify-between gap-2 py-0.5 ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>
+                              <span className="truncate min-w-0">{i.product_name}</span>
+                              <span className="flex-shrink-0">{i.quantity}× · {Number(i.revenue).toLocaleString()}₽</span>
                             </div>
                           ))}
                         </div>
@@ -395,22 +375,22 @@ function DataTable({ userRole }) {
       <div className="overflow-x-auto">
         <table className="w-full border-collapse">
           <thead>
-            <tr className={darkMode ? 'bg-gray-700' : 'bg-gray-100'}>
-              <th className={`p-2 w-8 text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}></th>
-              <th className={`p-2 text-left text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>№</th>
-              <th className={`p-2 text-right text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>Позиций</th>
-              <th className={`p-2 text-right text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>Сумма</th>
-              <th className={`p-2 text-left text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>Дата</th>
-              <th className={`p-2 text-left text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>Статус</th>
-              {isStaff && <th className={`p-2 text-sm ${darkMode ? 'text-white' : 'text-gray-900'}`}>Действия</th>}
+            <tr className={`${darkMode ? 'bg-gray-700' : 'bg-gray-100'} border-b ${thBorder}`}>
+              <th className={`${thCls} w-8 text-center`}></th>
+              <th className={`${thCls} text-center`}>№</th>
+              <th className={`${thCls} text-right`}>Позиций</th>
+              <th className={`${thCls} text-right`}>Сумма</th>
+              <th className={`${thCls} text-left`}>Дата</th>
+              <th className={`${thCls} text-center`}>Статус</th>
+              {isStaff && <th className={`${thCls} text-center`}>Действия</th>}
             </tr>
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={isStaff ? 7 : 6} className="p-2 text-center text-sm">Загрузка...</td></tr>
+              <tr><td colSpan={isStaff ? 7 : 6} className="p-3 text-center text-sm">Загрузка...</td></tr>
             ) : filteredOrders.length === 0 ? (
               <tr>
-                <td colSpan={isStaff ? 7 : 6} className={`p-2 text-center text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                <td colSpan={isStaff ? 7 : 6} className={`p-3 text-center text-sm ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
                   Нет заказов за выбранный период
                 </td>
               </tr>
@@ -419,17 +399,17 @@ function DataTable({ userRole }) {
                 const isExpanded = expandedOrderId === o.id
                 return (
                   <React.Fragment key={o.id}>
-                    <tr className={`border-t ${rowHover} ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+                    <tr className={`border-b ${thBorder} ${rowHover}`}>
                       <td className="p-2 text-center">
                         <button
                           onClick={() => setExpandedOrderId(isExpanded ? null : o.id)}
-                          className={`font-bold text-base ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}
+                          className={`font-bold text-base leading-none ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}
                         >{isExpanded ? '−' : '+'}</button>
                       </td>
-                      <td className={`${cellBase} font-mono`}>#{o.id}</td>
+                      <td className={`${cellBase} text-center font-mono`}>#{o.id}</td>
                       <td className={`${cellBase} text-right`}>{o.items.length}</td>
-                      <td className={`${cellBase} text-right font-bold`}>{Number(o.total_price).toLocaleString()} ₽</td>
-                      <td className={cellBase}>
+                      <td className={`${cellBase} text-right font-semibold`}>{Number(o.total_price).toLocaleString()} ₽</td>
+                      <td className={`${cellBase} text-left`}>
                         <div>{new Date(o.created_at).toLocaleString('ru-RU')}</div>
                         {o.created_by_username && (
                           <div className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
@@ -437,20 +417,22 @@ function DataTable({ userRole }) {
                           </div>
                         )}
                       </td>
-                      <td className={cellBase}>
-                        <span className={`px-2 py-0.5 rounded text-xs ${STATUS_COLORS[o.status] || ''}`}>
+                      <td className={`${cellBase} text-center`}>
+                        <span className={`px-2 py-0.5 rounded text-xs whitespace-nowrap ${STATUS_COLORS[o.status] || ''}`}>
                           {STATUS_LABELS[o.status] || o.status}
                         </span>
                       </td>
                       {isStaff && (
-                        <td className={`${cellBase} whitespace-nowrap`}>
+                        <td className={`${cellBase} text-center whitespace-nowrap`}>
                           <button
                             onClick={() => handleEdit(o)}
                             className={`mr-2 ${darkMode ? 'text-blue-400 hover:text-blue-300' : 'text-blue-600 hover:text-blue-800'}`}
+                            title="Редактировать"
                           >✏️</button>
                           <button
                             onClick={() => handleDelete(o.id)}
                             className={`${darkMode ? 'text-red-400 hover:text-red-300' : 'text-red-600 hover:text-red-800'}`}
+                            title="Удалить"
                           >🗑️</button>
                         </td>
                       )}
@@ -461,7 +443,7 @@ function DataTable({ userRole }) {
                           <div className={`px-3 py-2 ${darkMode ? 'bg-gray-900' : 'bg-gray-100'}`}>
                             <table className="w-full">
                               <thead>
-                                <tr className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+                                <tr className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-600'} border-b ${thBorder}`}>
                                   <th className="text-left p-1.5 font-medium">Продукт</th>
                                   <th className="text-left p-1.5 font-medium">Категория</th>
                                   <th className="text-right p-1.5 font-medium">Кол-во</th>
@@ -470,9 +452,9 @@ function DataTable({ userRole }) {
                               </thead>
                               <tbody>
                                 {o.items.map(i => (
-                                  <tr key={i.id} className={`border-t ${rowHover} ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                                    <td className={`p-1.5 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{i.product_name}</td>
-                                    <td className={`p-1.5 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{CATEGORY_LABELS[i.category] || i.category}</td>
+                                  <tr key={i.id} className={`border-b ${thBorder} ${rowHover}`}>
+                                    <td className={`p-1.5 text-sm text-left ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{i.product_name}</td>
+                                    <td className={`p-1.5 text-sm text-left ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{CATEGORY_LABELS[i.category] || i.category}</td>
                                     <td className={`p-1.5 text-sm text-right ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{i.quantity}</td>
                                     <td className={`p-1.5 text-sm text-right ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{Number(i.revenue).toLocaleString()} ₽</td>
                                   </tr>

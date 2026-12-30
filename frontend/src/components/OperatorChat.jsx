@@ -14,6 +14,7 @@ function OperatorChat({ token, user }) {
   const chatContainerRef = useRef(null)
   const inputRef = useRef(null)
   const [shouldAutoScroll, setShouldAutoScroll] = useState(true)
+  const [mobileShowChat, setMobileShowChat] = useState(false)
 
   useEffect(() => {
     fetchAllSessions()
@@ -43,6 +44,7 @@ function OperatorChat({ token, user }) {
       setMessages(response.data)
       setSelectedSession(session)
       setShouldAutoScroll(true)
+      setMobileShowChat(true)
     } catch (error) {
       console.error('Error loading messages:', error)
     }
@@ -108,11 +110,16 @@ function OperatorChat({ token, user }) {
   }, [selectedSession])
 
   return (
-    <div className={`fixed inset-0 top-16 flex transition-colors duration-300 ${
-      darkMode ? 'bg-gray-900' : 'bg-gray-100'
-    }`}>
+    <div
+      className={`fixed inset-x-0 bottom-0 flex transition-colors duration-300 ${
+        darkMode ? 'bg-gray-900' : 'bg-gray-100'
+      }`}
+      style={{ top: 'var(--nav-height, 64px)' }}
+    >
       {/* Левая панель - список чатов */}
-      <div className={`w-80 border-r flex flex-col transition-all duration-300 ${
+      <div className={`${
+        selectedSession && mobileShowChat ? 'hidden md:flex' : 'flex'
+      } w-full md:w-80 border-r flex-col transition-colors ${
         darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
       }`}>
         <div className={`p-4 transition-all duration-300 ${
@@ -168,18 +175,29 @@ function OperatorChat({ token, user }) {
       </div>
       
       {/* Правая панель - чат */}
-      <div className="flex-1 flex flex-col">
+      <div className={`${
+        selectedSession && mobileShowChat ? 'flex' : 'hidden md:flex'
+      } flex-1 flex-col min-w-0`}>
         {selectedSession ? (
           <>
-            <div className={`border-b p-4 shadow-sm transition-all duration-300 ${
+            <div className={`border-b p-3 md:p-4 shadow-sm transition-colors ${
               darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
             }`}>
-              <h3 className={`font-semibold transition-all duration-300 ${darkMode ? 'text-white' : 'text-gray-900'}`}>
-                {selectedSession.name}
-              </h3>
-              <p className={`text-xs transition-all duration-300 ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
-                {selectedSession.type === 'guest' ? 'Чат гостя' : 'Чат пользователя'}
-              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setMobileShowChat(false)}
+                  className={`md:hidden text-xl leading-none p-1 ${darkMode ? 'text-white' : 'text-gray-900'}`}
+                  aria-label="Назад к списку"
+                >←</button>
+                <div className="flex-1 min-w-0">
+                  <h3 className={`font-semibold truncate ${darkMode ? 'text-white' : 'text-gray-900'}`}>
+                    {selectedSession.name}
+                  </h3>
+                  <p className={`text-xs ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+                    {selectedSession.type === 'guest' ? 'Чат гостя' : 'Чат пользователя'}
+                  </p>
+                </div>
+              </div>
             </div>
             
             <div 

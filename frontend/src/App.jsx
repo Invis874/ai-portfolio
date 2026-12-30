@@ -1,10 +1,9 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { BrowserRouter, Routes, Route, Link, Navigate, useLocation } from 'react-router-dom'
 import axios from 'axios'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
 import ThemeToggle from './components/ThemeToggle'
 
-// Компоненты
 import StoryBook from './components/storybook/StoryBook'
 import FloatingMenu from './components/storybook/FloatingMenu'
 import PublicChat from './components/PublicChat'
@@ -39,16 +38,22 @@ function AppContent() {
   const [token, setToken] = useState(localStorage.getItem('access_token'))
   const [user, setUser] = useState(null)
   const [role, setRole] = useState('guest')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const { darkMode } = useTheme()
   const location = useLocation()
+  const navRef = useRef(null)
   const isHome = location.pathname === '/'
+
+  // Закрываем меню при любом переходе
+  useEffect(() => {
+    setMobileMenuOpen(false)
+  }, [location.pathname])
 
   useEffect(() => {
     const id = axios.interceptors.response.use(
       (r) => r,
       async (error) => {
         const original = error.config
-        // Не ретраим сам refresh — иначе бесконечный цикл
         if (original?.url?.includes('/token/refresh/')) {
           return Promise.reject(error)
         }
@@ -80,6 +85,22 @@ function AppContent() {
     }
   }, [token])
 
+  useEffect(() => {
+    if (isHome) {
+      document.documentElement.style.setProperty('--nav-height', '0px')
+      return
+    }
+    const nav = navRef.current
+    if (!nav) return
+    const setHeight = () => {
+      document.documentElement.style.setProperty('--nav-height', `${nav.offsetHeight}px`)
+    }
+    requestAnimationFrame(setHeight)
+    const ro = new ResizeObserver(setHeight)
+    ro.observe(nav)
+    return () => ro.disconnect()
+  }, [isHome])
+
   const fetchUser = async () => {
     try {
       const response = await axios.get(`${import.meta.env.VITE_API_URL}/users/me/`)
@@ -100,32 +121,43 @@ function AppContent() {
     setRole('guest')
   }
 
+  const closeMenu = () => setMobileMenuOpen(false)
+
+  const linkCls = darkMode
+    ? 'hover:text-blue-400'
+    : 'hover:text-blue-600'
+
+  const mobileLinkCls = `py-3 block text-base ${darkMode ? 'text-gray-200' : 'text-gray-800'}`
+
   return (
     <div className={`min-h-screen theme-transition ${isHome ? 'table-bg' : ''} ${
       darkMode ? 'text-white' : 'text-gray-900'
     }`}>
 
-      {/* Шапка только НЕ на главной */}
       {!isHome && (
-        <nav className={`shadow-md p-4 theme-transition ${
+        <nav ref={navRef} className={`shadow-md p-4 sticky top-0 z-30 theme-transition ${
           darkMode ? 'bg-gray-800 border-b border-gray-700' : 'bg-white'
         }`}>
-          <div className="container mx-auto flex justify-between items-center flex-wrap gap-2">
+          <div className="container mx-auto flex justify-between items-center gap-2">
             <Link to="/" className={`text-xl font-bold theme-transition ${
               darkMode ? 'text-blue-400' : 'text-blue-600'
             }`}>
               🚀 AI Automation Portfolio
             </Link>
-            <div className="flex items-center space-x-4 flex-wrap gap-2">
-              <Link to="/" className={`hover:${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>🏠 Главная</Link>
-              <Link to="/chat" className={`hover:${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>💬 Чат</Link>
-              <Link to="/table" className={`hover:${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>📊 Таблица</Link>
-              <Link to="/dashboard" className={`hover:${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>📈 Дашборд</Link>
-              <Link to="/suppliers" className={`hover:${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>📦 Поставщики</Link>
+
+            {/* Десктопная навигация */}
+            <div className="hidden md:flex items-center space-x-4 flex-wrap gap-2">
+              <Link to="/" className={linkCls}>🏠 Главная</Link>
+              <Link to="/chat" className={linkCls}>💬 Чат</Link>
+              <Link to="/table" className={linkCls}>📊 Таблица</Link>
+              <Link to="/dashboard" className={linkCls}>📈 Дашборд</Link>
+              <Link to="/suppliers" className={linkCls}>📦 Поставщики</Link>
               {role === 'operator' && (
                 <>
-                  <Link to="/operator-chat" className={`hover:${darkMode ? 'text-blue-400' : 'text-blue-600'}`}>🎧 Чат оператора</Link>
-                  <Link to="/suppliers/add" className={`hover:${darkMode ? 'text-green-400' : 'text-green-600'}`}>➕ Добавить поставщика</Link>
+                  <Link to="/operator-chat" className={linkCls}>🎧 Чат оператора</Link>
+                  <Link to="/suppliers/add" className={`${darkMode ? 'hover:text-green-400' : 'hover:text-green-600'}`}>
+                    ➕ Добавить поставщика
+                  </Link>
                 </>
               )}
               <ThemeToggle />
@@ -146,14 +178,68 @@ function AppContent() {
                 </>
               )}
             </div>
+
+            {/* Мобильный гамбургер */}
+            <button
+              onClick={() => setMobileMenuOpen(true)}
+              className="md:hidden p-2 -mr-2 text-2xl leading-none"
+              aria-label="Меню"
+            >☰</button>
           </div>
         </nav>
       )}
 
-      {/* Руна только на главной */}
+      {/* Мобильное меню (оверлей поверх контента) */}
+      {!isHome && mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          <div className="absolute inset-0 bg-black/50" onClick={closeMenu} />
+          <div className={`absolute left-0 right-0 top-0 p-4 shadow-2xl max-h-screen overflow-y-auto ${
+            darkMode ? 'bg-gray-800' : 'bg-white'
+          }`}>
+            <div className="flex justify-between items-center mb-4">
+              <span className={`font-bold ${darkMode ? 'text-white' : 'text-gray-900'}`}>Меню</span>
+              <button
+                onClick={closeMenu}
+                className={`text-2xl leading-none p-1 ${darkMode ? 'text-white' : 'text-gray-900'}`}
+                aria-label="Закрыть"
+              >×</button>
+            </div>
+
+            <div className={`flex flex-col divide-y ${darkMode ? 'divide-gray-700' : 'divide-gray-200'}`}>
+              <Link to="/" onClick={closeMenu} className={mobileLinkCls}>🏠 Главная</Link>
+              <Link to="/chat" onClick={closeMenu} className={mobileLinkCls}>💬 Чат</Link>
+              <Link to="/table" onClick={closeMenu} className={mobileLinkCls}>📊 Таблица</Link>
+              <Link to="/dashboard" onClick={closeMenu} className={mobileLinkCls}>📈 Дашборд</Link>
+              <Link to="/suppliers" onClick={closeMenu} className={mobileLinkCls}>📦 Поставщики</Link>
+              {role === 'operator' && (
+                <>
+                  <Link to="/operator-chat" onClick={closeMenu} className={mobileLinkCls}>🎧 Чат оператора</Link>
+                  <Link to="/suppliers/add" onClick={closeMenu} className={mobileLinkCls}>➕ Добавить поставщика</Link>
+                </>
+              )}
+              {user ? (
+                <button
+                  onClick={() => { logout(); closeMenu() }}
+                  className="py-3 text-left text-base text-red-500"
+                >
+                  Выйти ({user.username})
+                </button>
+              ) : (
+                <>
+                  <Link to="/login" onClick={closeMenu} className={`py-3 block text-base text-green-500`}>Вход</Link>
+                  <Link to="/register" onClick={closeMenu} className={`py-3 block text-base text-blue-500`}>Регистрация</Link>
+                </>
+              )}
+              <div className="py-3">
+                <ThemeToggle />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
       {isHome && <FloatingMenu user={user} role={role} onLogout={logout} />}
 
-      {/* Контент */}
       <main className={isHome ? '' : 'container mx-auto'}>
         <Routes>
           <Route path="/" element={<StoryBook />} />

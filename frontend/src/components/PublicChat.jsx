@@ -129,11 +129,14 @@ function PublicChat({ user }) {
   }
 
   return (
-    <div className={`fixed inset-0 top-16 flex flex-col items-center transition-all duration-300 ${
-      darkMode ? 'bg-gray-900' : 'bg-gray-100'
-    }`}>
+    <div
+      className={`fixed inset-x-0 bottom-0 flex flex-col items-center transition-colors duration-300 ${
+        darkMode ? 'bg-gray-900' : 'bg-gray-100'
+      }`}
+      style={{ top: 'var(--nav-height, 64px)' }}
+    >
       {/* Заголовок */}
-      <div className={`w-3/4 p-4 rounded-t-lg shadow-lg transition-all duration-300 ${
+      <div className={`w-full max-w-3xl mx-auto p-3 md:p-4 md:rounded-t-lg shadow-lg transition-colors duration-300 ${
         darkMode ? 'bg-blue-900 text-white' : 'bg-blue-600 text-white'
       }`}>
         <h2 className="text-xl font-bold">💬 Чат поддержки</h2>
@@ -148,7 +151,7 @@ function PublicChat({ user }) {
       <div 
         ref={chatContainerRef}
         onScroll={handleScroll}
-        className={`w-3/4 flex-1 shadow-lg overflow-y-auto p-4 space-y-3 transition-colors duration-150 ${
+        className={`w-full max-w-3xl mx-auto flex-1 shadow-lg overflow-y-auto p-3 md:p-4 space-y-3 transition-colors duration-150 ${
           darkMode ? 'bg-gray-800' : 'bg-white'
         }`}
       >
@@ -217,10 +220,10 @@ function PublicChat({ user }) {
       </div>
       
       {/* Инпут */}
-      <div className={`w-3/4 border-t p-4 rounded-b-lg shadow-lg transition-all duration-300 ${
+      <div className={`w-full max-w-3xl mx-auto border-t p-3 md:p-4 md:rounded-b-lg shadow-lg transition-colors duration-300 ${
         darkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
       }`}>
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
           <input
             ref={inputRef}
             type="text"
@@ -228,7 +231,7 @@ function PublicChat({ user }) {
             onChange={(e) => setInput(e.target.value)}
             onKeyPress={handleKeyPress}
             placeholder="Напишите сообщение..."
-            className={`flex-1 px-4 py-2 border rounded-full focus:outline-none focus:border-blue-500 transition-all duration-300 ${
+            className={`flex-1 min-w-0 px-4 py-2.5 border rounded-full focus:outline-none focus:border-blue-500 transition-all duration-300 ${
               darkMode 
                 ? 'bg-gray-700 border-gray-600 text-white placeholder-gray-400' 
                 : 'bg-white border-gray-300 text-gray-900 placeholder-gray-500'
@@ -238,7 +241,7 @@ function PublicChat({ user }) {
           <button
             onClick={sendMessage}
             disabled={loading || !input.trim()}
-            className={`px-6 py-2 rounded-full transition-all duration-300 ${
+            className={`w-11 h-11 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${
               darkMode 
                 ? 'bg-blue-700 hover:bg-blue-800 disabled:bg-blue-500' 
                 : 'bg-blue-600 hover:bg-blue-700 disabled:bg-blue-400'
