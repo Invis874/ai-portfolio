@@ -17,6 +17,24 @@ import SuppliersList from './components/suppliers/SuppliersList'
 import SupplierDetail from './components/suppliers/SupplierDetail'
 import SupplierForm from './components/suppliers/SupplierForm'
 
+
+let refreshPromise = null
+
+async function refreshAccessToken() {
+  if (refreshPromise) return refreshPromise
+  const refresh = localStorage.getItem('refresh_token')
+  if (!refresh) throw new Error('no refresh token')
+  refreshPromise = axios
+    .post(`${import.meta.env.VITE_API_URL}/token/refresh/`, { refresh })
+    .then(({ data }) => {
+      localStorage.setItem('access_token', data.access)
+      axios.defaults.headers.common['Authorization'] = `Bearer ${data.access}`
+      return data.access
+    })
+    .finally(() => { refreshPromise = null })
+  return refreshPromise
+}
+
 function AppContent() {
   const [token, setToken] = useState(localStorage.getItem('access_token'))
   const [user, setUser] = useState(null)
@@ -24,6 +42,32 @@ function AppContent() {
   const { darkMode } = useTheme()
   const location = useLocation()
   const isHome = location.pathname === '/'
+
+  useEffect(() => {
+    const id = axios.interceptors.response.use(
+      (r) => r,
+      async (error) => {
+        const original = error.config
+        // Не ретраим сам refresh — иначе бесконечный цикл
+        if (original?.url?.includes('/token/refresh/')) {
+          return Promise.reject(error)
+        }
+        if (error.response?.status === 401 && !original._retry) {
+          original._retry = true
+          try {
+            const newAccess = await refreshAccessToken()
+            original.headers = { ...original.headers, Authorization: `Bearer ${newAccess}` }
+            return axios(original)
+          } catch (refreshError) {
+            logout()
+            return Promise.reject(refreshError)
+          }
+        }
+        return Promise.reject(error)
+      }
+    )
+    return () => axios.interceptors.response.eject(id)
+  }, [])
 
   useEffect(() => {
     if (token) {
