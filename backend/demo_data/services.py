@@ -6,24 +6,12 @@ from django.db.models import Count, Q, Sum
 from .models import Product, Order, SalesData
 
 
-@transaction.atomic
-def create_order_with_items(items, *, session_key=None, user_id=None, created_by=None):
-    """Создаёт Order + SalesData позиции. Возвращает Order."""
-    if not items:
-        raise ValueError("items is empty")
-
-    order = Order.objects.create(
-        user_id=user_id or None,
-        session_key=session_key,
-        status='pending',
-    )
-
+def _create_items_for_order(order, items):
     product_names = [i.get('product_name') for i in items if i.get('product_name')]
     products = {
         p.name: p
         for p in Product.objects.filter(name__in=product_names, is_active=True)
     }
-
     for item in items:
         product = products.get(item.get('product_name'))
         quantity = item.get('quantity', 1)
@@ -36,13 +24,38 @@ def create_order_with_items(items, *, session_key=None, user_id=None, created_by
             quantity=quantity,
             revenue=product.price * quantity,
             date=date.today(),
-            created_by=created_by,
         )
 
+
+@transaction.atomic
+def create_order_with_items(items, *, session_key=None, user_id=None,
+                             created_by=None, status='pending'):
+    if not items:
+        raise ValueError("items is empty")
+
+    order = Order.objects.create(
+        user_id=user_id or None,
+        session_key=session_key,
+        status=status,
+        created_by=created_by,
+        confirmed_at=timezone.now() if status == 'confirmed' else None,
+    )
+    _create_items_for_order(order, items)
     order.recalculate_total()
     return order
 
 
+@transaction.atomic
+def replace_order_items(order, items, *, session_key=None):
+    if not items:
+        raise ValueError("items is empty")
+    order.items.all().delete()
+    if session_key is not None:
+        order.session_key = session_key or None
+        order.save(update_fields=['session_key'])
+    _create_items_for_order(order, items)
+    order.recalculate_total()
+    return order
 
 def get_sales_stats(*, start_date=None, end_date=None, category=None):
     """Агрегаты для дашборда. Возвращает dict."""

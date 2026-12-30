@@ -4,12 +4,13 @@ from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from chat.views import ChatViewSet
-from demo_data.views import SalesDataViewSet, ProductViewSet
+from demo_data.views import SalesDataViewSet, OrderViewSet, ProductViewSet
 from users.views import UserViewSet
 
 router = DefaultRouter()
 router.register(r'chat', ChatViewSet, basename='chat')
 router.register(r'sales', SalesDataViewSet, basename='sales')
+router.register(r'orders', OrderViewSet, basename='order')
 router.register(r'products', ProductViewSet, basename='product')
 router.register(r'users', UserViewSet, basename='users')
 

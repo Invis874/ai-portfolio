@@ -10,12 +10,11 @@ class ProductSerializer(serializers.ModelSerializer):
 
 
 class SalesDataSerializer(serializers.ModelSerializer):
-    created_by_name = serializers.CharField(source='created_by.username', read_only=True)
     
     class Meta:
         model = SalesData
-        fields = ['id', 'product_name', 'category', 'quantity', 'revenue', 
-                  'date', 'created_by', 'created_by_name', 'created_at']
+        fields = ['id', 'order', 'product_name', 'category', 'quantity', 'revenue', 
+                  'date', 'created_at']
         read_only_fields = ['id', 'created_at', 'created_by']
 
     def validate_date(self, value):
@@ -36,10 +35,18 @@ class SalesDataSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     items = SalesDataSerializer(many=True, read_only=True)
+    created_by_username = serializers.SerializerMethodField()
     
     class Meta:
         model = Order
-        fields = ['id', 'status', 'total_price', 'created_at', 'items', 'session_key', 'user']
+        fields = [
+            'id', 'user', 'session_key', 'status', 'total_price',
+            'created_at', 'items',
+            'created_by_username', 'confirmed_at',
+        ]
+
+    def get_created_by_username(self, obj):
+        return obj.created_by.username if obj.created_by else None
 
 
 class ChartConfigSerializer(serializers.Serializer):

@@ -12,7 +12,7 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(SalesData)
 class SalesDataAdmin(admin.ModelAdmin):
-    list_display = ['product_name', 'category', 'quantity', 'revenue', 'date', 'created_by']
+    list_display = ['product_name', 'category', 'quantity', 'revenue', 'date']
     list_filter = ['category', 'date']
     search_fields = ['product_name']
 
@@ -25,7 +25,7 @@ class SalesDataInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ['id', 'status', 'total_price', 'created_at', 'session_key', 'user']
+    list_display = ['id', 'status', 'total_price', 'created_by', 'created_at', 'confirmed_at', 'session_key', 'user']
     list_filter = ['status']
     inlines = [SalesDataInline]
     actions = ['confirm_orders']

@@ -36,7 +36,12 @@ class Order(models.Model):
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='pending', verbose_name="Статус")
     total_price = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Итого")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создан")
-    
+    created_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name='orders_created', verbose_name="Кто создал",
+    )
+    confirmed_at = models.DateTimeField(null=True, blank=True, verbose_name="Когда подтверждён")
+
     class Meta:
         verbose_name = "Заказ"
         verbose_name_plural = "Заказы"
@@ -74,7 +79,6 @@ class SalesData(models.Model):
     revenue = models.DecimalField(max_digits=10, decimal_places=2, verbose_name="Выручка")
     date = models.DateField(verbose_name="Дата")
     
-    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, related_name='created_sales', verbose_name="Кто создал")
     created_at = models.DateTimeField(auto_now_add=True, verbose_name="Создано")
     
     class Meta:
