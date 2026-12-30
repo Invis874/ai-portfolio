@@ -204,8 +204,8 @@ function DataTable({ userRole }) {
   }`
 
   // hover на ячейку — подсвечивается только та, над которой курсор
-  const cellHover = darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
-  const cellBase = `p-2 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'} ${cellHover}`
+  const rowHover = darkMode ? 'hover:bg-gray-700' : 'hover:bg-gray-100'
+  const cellBase = `p-2 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'}`
 
   return (
     <div className={`rounded-lg shadow-md p-5 m-4 ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
@@ -419,8 +419,8 @@ function DataTable({ userRole }) {
                 const isExpanded = expandedOrderId === o.id
                 return (
                   <React.Fragment key={o.id}>
-                    <tr className={`border-t ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                      <td className={`p-2 text-center ${cellHover}`}>
+                    <tr className={`border-t ${rowHover} ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+                      <td className="p-2 text-center">
                         <button
                           onClick={() => setExpandedOrderId(isExpanded ? null : o.id)}
                           className={`font-bold text-base ${darkMode ? 'text-blue-400' : 'text-blue-600'}`}
@@ -470,11 +470,11 @@ function DataTable({ userRole }) {
                               </thead>
                               <tbody>
                                 {o.items.map(i => (
-                                  <tr key={i.id} className={`border-t ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
-                                    <td className={`p-1.5 text-sm ${cellBase}`}>{i.product_name}</td>
-                                    <td className={`p-1.5 text-sm ${cellBase}`}>{CATEGORY_LABELS[i.category] || i.category}</td>
-                                    <td className={`p-1.5 text-sm text-right ${cellBase}`}>{i.quantity}</td>
-                                    <td className={`p-1.5 text-sm text-right ${cellBase}`}>{Number(i.revenue).toLocaleString()} ₽</td>
+                                  <tr key={i.id} className={`border-t ${rowHover} ${darkMode ? 'border-gray-700' : 'border-gray-200'}`}>
+                                    <td className={`p-1.5 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{i.product_name}</td>
+                                    <td className={`p-1.5 text-sm ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{CATEGORY_LABELS[i.category] || i.category}</td>
+                                    <td className={`p-1.5 text-sm text-right ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{i.quantity}</td>
+                                    <td className={`p-1.5 text-sm text-right ${darkMode ? 'text-gray-200' : 'text-gray-800'}`}>{Number(i.revenue).toLocaleString()} ₽</td>
                                   </tr>
                                 ))}
                               </tbody>
