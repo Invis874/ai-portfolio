@@ -5,6 +5,6 @@
     "rootDir": "backend"
   },
   "deploy": {
-    "startCommand": "python manage.py migrate --noinput && python manage.py collectstatic --noinput && gunicorn django_project.wsgi:application --bind 0.0.0.0:8080"
+    "startCommand": "sh -c 'python manage.py migrate --noinput 2>&1; echo MIGRATE_EXIT=$?; python manage.py collectstatic --noinput --verbosity 3 2>&1; echo COLLECT_EXIT=$?; gunicorn django_project.wsgi:application --bind 0.0.0.0:8080'"
   }
 }
